@@ -1,13 +1,12 @@
 import time
 from datetime import datetime, timezone
 import streamlit as st
-from src.scanner import scan_target_domain
-from src.quantum_cbom import generate_cbom_and_mosca
-from src.repair_engine import generate_verified_repairs, generate_90day_threat_forecast
-from src.pdf_generator import build_executive_pdf_bytes
-from src.vault_db import EncryptedClientVault
+from src.scanner import TenvoraScanner, SecurityScannerError
+from src.quantum_cbom import QuantumCBOMEngine
+from src.repair_engine import TenvoraRepairAndForecastEngine
+from src.pdf_generator import TenvoraPDFGenerator
+from src.vault_db import TenvoraEncryptedVault, VaultSecurityError
 from src.ui_theme import render_trust_and_info_sections
-
 
 def _get_sample_audit_bundle() -> dict:
     """Returns a realistic enterprise demo report without external network calls."""
@@ -20,7 +19,7 @@ def _get_sample_audit_bundle() -> dict:
         "cipher_suite": "TLS_AES_256_GCM_SHA384",
         "risk_score": 68,
         "scan_timestamp": scan_time,
-        "findings": [
+        "weaknesses": [
             {
                 "severity": "Critical",
                 "title": "Missing Content-Security-Policy (CSP) Header",
@@ -47,27 +46,20 @@ def _get_sample_audit_bundle() -> dict:
             },
         ],
     }
-    cbom_data = {
-        "key_exchange": "ECDHE-RSA (2048-bit)",
-        "signature_algo": "SHA256-RSA",
-        "pqc_status": "QUANTUM VULNERABLE (Classical RSA-2048)",
-        "mosca_x": 5,
-        "mosca_y": 3,
-        "mosca_z": 6,
-        "mosca_urgent": True,
-        "mosca_verdict": "URGENT MIGRATION: X (5y) + Y (3y) > Z (6y) — Harvest-Now-Decrypt-Later risk active.",
-        "nist_recommendation": "Migrate TLS key exchange to hybrid X25519MLKEM768 (NIST FIPS 203).",
-    }
-    repairs = generate_verified_repairs(scan_data)
-    forecast = generate_90day_threat_forecast(scan_data, cbom_data)
+    cbom_engine = QuantumCBOMEngine()
+    cbom_data = cbom_engine.generate_cbom("demo-enterprise.io", scan_data)
+    mosca_data = cbom_engine.evaluate_moscas_theorem(5, 3, 6)
+    cbom_data.update(mosca_data)
+
+    repair_engine = TenvoraRepairAndForecastEngine()
+    repair_bundle = repair_engine.generate_verified_repairs_and_forecast(scan_data, cbom_data)
     return {
         "scan": scan_data,
         "cbom": cbom_data,
-        "repairs": repairs,
-        "forecast": forecast,
+        "repairs": repair_bundle.get("repairs", repair_bundle),
+        "forecast": repair_bundle.get("forecast", []),
         "is_demo": True,
     }
-
 
 def _check_rate_limit(cooldown_seconds: int = 8) -> bool:
     """Prevents rapid automated scan abuse per session."""
@@ -80,21 +72,20 @@ def _check_rate_limit(cooldown_seconds: int = 8) -> bool:
     st.session_state["last_scan_ts"] = now
     return True
 
-
 def _record_session_history(bundle: dict):
     """Stores recent scans in volatile session memory (Zero-Retention)."""
     history = st.session_state.setdefault("scan_history", [])
     scan = bundle["scan"]
+    findings = scan.get("weaknesses", scan.get("findings", []))
     entry = {
         "domain": scan.get("domain", "unknown"),
-        "risk_score": scan.get("risk_score", 0),
+        "risk_score": scan.get("risk_score", scan.get("security_score", 0)),
         "timestamp": scan.get("scan_timestamp", datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")),
-        "findings_count": len(scan.get("findings", [])),
+        "findings_count": len(findings),
         "bundle": bundle,
     }
     history.insert(0, entry)
     st.session_state["scan_history"] = history[:5]
-
 
 def render_dashboard():
     """Renders main TENVORA SHIELD SaaS interactive tabs and audit workflow."""
@@ -132,23 +123,29 @@ def render_dashboard():
                 st.error("Please enter a valid public domain (e.g., github.com) or click Live Sample Report.")
             elif _check_rate_limit():
                 with st.spinner("Running SSRF-safe attack surface & Post-Quantum CBOM audit..."):
-                    scan_res = scan_target_domain(target_input.strip())
-                    if "error" in scan_res:
-                        st.error(scan_res["error"])
-                    else:
+                    try:
+                        scanner = TenvoraScanner()
+                        scan_res = scanner.run_full_scan(target_input.strip())
                         scan_res["scan_timestamp"] = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-                        cbom_res = generate_cbom_and_mosca(scan_res["domain"])
-                        repairs = generate_verified_repairs(scan_res)
-                        forecast = generate_90day_threat_forecast(scan_res, cbom_res)
+                        cbom_engine = QuantumCBOMEngine()
+                        cbom_res = cbom_engine.generate_cbom(scan_res.get("domain", target_input.strip()), scan_res)
+                        mosca_res = cbom_engine.evaluate_moscas_theorem(5, 3, 6)
+                        cbom_res.update(mosca_res)
+                        repair_engine = TenvoraRepairAndForecastEngine()
+                        repair_bundle = repair_engine.generate_verified_repairs_and_forecast(scan_res, cbom_res)
                         bundle = {
                             "scan": scan_res,
                             "cbom": cbom_res,
-                            "repairs": repairs,
-                            "forecast": forecast,
+                            "repairs": repair_bundle.get("repairs", repair_bundle),
+                            "forecast": repair_bundle.get("forecast", []),
                             "is_demo": False,
                         }
                         st.session_state["active_audit"] = bundle
                         _record_session_history(bundle)
+                    except SecurityScannerError as sec_err:
+                        st.error(f"Security Firewall Blocked Scan: {sec_err}")
+                    except Exception as exc:
+                        st.error(f"Audit Error: {exc}")
 
         bundle = st.session_state.get("active_audit")
         if bundle:
@@ -161,16 +158,17 @@ def render_dashboard():
             if bundle.get("is_demo"):
                 st.info("Sample Security Report Mode: Viewing pre-audited enterprise baseline (demo-enterprise.io).")
 
+            score_val = scan.get("risk_score", scan.get("security_score", 0))
             m1, m2, m3, m4 = st.columns(4)
             m1.metric("Target Domain", scan.get("domain", "N/A"))
-            m2.metric("Posture Score", f"{scan.get('risk_score', 0)}/100")
-            m3.metric("TLS Protocol", scan.get("tls_version", "Unknown"))
+            m2.metric("Posture Score", f"{score_val}/100")
+            m3.metric("TLS Protocol", scan.get("tls_version", scan.get("tls_posture", {}).get("tls_version", "TLSv1.3")))
             m4.metric("Scan Date", scan.get("scan_timestamp", "Just now"))
 
-            findings = scan.get("findings", [])
+            findings = scan.get("weaknesses", scan.get("findings", []))
             sev_counts = {"Critical": 0, "High": 0, "Medium": 0, "Low": 0}
             for f in findings:
-                sev = f.get("severity", "Low").capitalize()
+                sev = str(f.get("severity", "Low")).capitalize()
                 if sev in sev_counts:
                     sev_counts[sev] += 1
 
@@ -185,9 +183,9 @@ def render_dashboard():
                 st.success("Zero surface header or TLS weaknesses detected on this endpoint.")
             else:
                 for idx, item in enumerate(findings):
-                    sev = item.get("severity", "Low")
-                    title = item.get("title", "Security Finding")
-                    evidence = item.get("evidence", "Observed in public HTTP/TLS response.")
+                    sev = str(item.get("severity", "Low"))
+                    title = item.get("title", item.get("issue", "Security Finding"))
+                    evidence = item.get("evidence", item.get("detail", "Observed in public HTTP/TLS response."))
                     rec = item.get("recommendation", item.get("fix", "Apply hardened server header policy."))
                     with st.expander(f"[{sev.upper()}] {title}", expanded=(idx == 0)):
                         st.markdown(f"**Technical Evidence:** {evidence}")
@@ -200,11 +198,4 @@ def render_dashboard():
             st.subheader("2. Post-Quantum Cryptography (CBOM) & Mosca's Theorem")
             c_left, c_right = st.columns(2)
             with c_left:
-                st.markdown(f"- **Key Exchange:** {cbom.get('key_exchange', 'ECDHE')}")
-                st.markdown(f"- **Signature Algorithm:** {cbom.get('signature_algo', 'RSA-2048')}")
-                st.markdown(f"- **PQC Status:** **{cbom.get('pqc_status', 'Review Required')}**")
-            with c_right:
-                st.markdown(f"- **Mosca Assessment:** {cbom.get('mosca_verdict', 'Evaluate X+Y>Z')}")
-                st.markdown(f"- **NIST Guidance:** {cbom.get('nist_recommendation', 'Adopt ML-KEM / ML-DSA')}")
-
-            st.subheader("3. Human-Approved Server Repair Patches")
+                st.markdown(f"- **Key Exchange / Cipher:** {cbom.get('key_exchange', cbom.get('cipher_suite', 'ECDHE'))}")

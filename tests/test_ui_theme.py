@@ -6,11 +6,9 @@ from src.ui_theme import (
     render_legal_disclaimer,
 )
 
-
 def test_logo_base64_returns_string():
     result = get_logo_base64()
     assert isinstance(result, str)
-
 
 def test_ui_theme_functions_callable():
     assert callable(inject_silicon_valley_theme)
