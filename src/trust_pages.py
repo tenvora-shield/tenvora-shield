@@ -61,3 +61,52 @@ def render_audit_results(bundle: dict):
     st.subheader("5. Download Executive PDF Report")
     pdf_bytes = TenvoraPDFGenerator().generate_report_bytes(scan_data, ai_data)
     st.download_button("📄 Download Board-Ready Executive PDF Report (Zero-Retention)", data=pdf_bytes, file_name=f"TENVORA_SHIELD_{scan_data.get('target', 'audit')}.pdf", mime="application/pdf", type="primary")
+
+def render_history_view():
+    st.subheader("Session Scan History (Zero-Retention RAM)")
+    history = st.session_state.get("scan_history", list())
+    if not history:
+        st.info("No scans run in this session yet. Run a scan or load the Sample Report in Tab 1.")
+    else:
+        for i, entry in enumerate(history):
+            c1, c2, c3, c4 = st.columns((2.5, 1.2, 2.5, 1.3))
+            c1.markdown(f"**{entry['domain']}**")
+            c2.markdown(f"Score: **{entry['risk_score']}/100**")
+            c3.markdown(f"Findings: {entry['findings_count']} | {entry['timestamp']}")
+            if c4.button("Open Report", key=f"open_hist_{i}"):
+                st.session_state["active_audit"] = entry["bundle"]
+                st.success(f"Loaded {entry['domain']}! Switch to Tab 1 to view.")
+
+def render_pricing_view():
+    st.subheader("Simple, Transparent Pricing")
+    billing = st.radio("Billing Cycle:", ("Monthly Billing", "Yearly Billing (Save 20%)"), horizontal=True)
+    is_yearly = "Yearly" in billing
+    pro_price = "$279 / yr" if is_yearly else "$23 / mo"
+    ent_price = "$949 / yr" if is_yearly else "$79 / mo"
+
+    p1, p2, p3 = st.columns(3)
+    p1.info("**Free Plan — $0 / Free**\n\n- Unlimited On-Demand Scans\n- Live Post-Quantum CBOM Check\n- Instant Executive PDF Report\n- Zero Data Retention")
+    p2.success(f"**Pro Plan — {pro_price}**\n\n- Automated Weekly Audits\n- Direct Executive PDF Emails\n- AES-256 Encrypted Vault\n- Priority PQC Guidance")
+    p3.warning(f"**Enterprise & Exporters — {ent_price}**\n\n- **Up to 10 Domains & Subdomains**\n- Board Compliance Reports\n- Dedicated Security Desk\n- Priority SLA Support")
+
+    st.markdown("---")
+    st.subheader("Activate 24/7 Continuous Shield")
+    with st.form("continuous_shield_form"):
+        sub_domain = st.text_input("Domain to Monitor (e.g., yourcompany.com)")
+        sub_email = st.text_input("Executive Alert Email")
+        sub_plan = st.selectbox("Select Plan", (f"Pro Plan ({pro_price})", f"Enterprise & Exporters — 10 Domains ({ent_price})"))
+        sub_consent = st.checkbox("I authorize TENVORA SHIELD to monitor this domain and encrypt my record in the AES-256 vault.")
+        if st.form_submit_button("Activate Continuous Shield", type="primary"):
+            if not sub_domain.strip() or "@" not in sub_email or not sub_consent:
+                st.error("Please enter a valid domain, email address, and confirm authorization.")
+            else:
+                try:
+                    TenvoraEncryptedVault().register_client_24_7(sub_domain.strip(), sub_email.strip())
+                    st.success(f"24/7 Continuous Shield ({sub_plan}) activated for {sub_domain.strip()}!")
+                except VaultSecurityError as v_err:
+                    st.error(f"Vault Security Error: {v_err}")
+                except Exception as exc:
+                    st.error(f"Subscription error: {exc}")
+
+def render_about_view():
+    render_trust_and_info_sections()
