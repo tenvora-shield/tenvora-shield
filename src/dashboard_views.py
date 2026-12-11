@@ -76,7 +76,7 @@ def _render_holographic_hero():
 
 def render_dashboard():
     _render_holographic_hero()
-    st.markdown("<div class='tv-scan-box'>", unsafe_allow_html=True)
+    st.markdown("---")
     sc_left, sc_right = st.columns((2.2, 1))
     with sc_left:
         st.markdown("<h3 style='margin:0 0 0.2rem 0; color:#fff;'>⚡ Scan Your Website</h3><p style='color:#94A3B8; font-size:0.84rem; margin-bottom:0.6rem;'>Enter your website URL to start a security scan</p>", unsafe_allow_html=True)
@@ -92,7 +92,6 @@ def render_dashboard():
             "<div style='color:#94A3B8; font-size:0.76rem; margin-top:0.2rem;'>We follow strict zero-retention privacy & SSRF standards to keep your information secure.</div></div></div>",
             unsafe_allow_html=True,
         )
-    st.markdown("</div>", unsafe_allow_html=True)
 
     if run_demo:
         st.session_state["active_audit"] = _get_sample_audit_bundle()
