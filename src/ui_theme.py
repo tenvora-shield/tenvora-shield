@@ -1,120 +1,78 @@
-import base64
-import os
 import streamlit as st
 
-
-def get_logo_base64() -> str:
-    """Loads custom tenvora_logo.png if present in root folder."""
-    if os.path.exists("tenvora_logo.png"):
-        try:
-            with open("tenvora_logo.png", "rb") as f:
-                return base64.b64encode(f.read()).decode()
-        except Exception:
-            return ""
-    return ""
-
+def get_tenvora_t_shield_svg(size: int = 44) -> str:
+    return (
+        f'<svg width="{size}" height="{size}" viewBox="0 0 100 100" fill="none" xmlns="http://w3.org">'
+        '<defs><linearGradient id="tvGrad" x1="0%" y1="0%" x2="100%" y2="100%">'
+        '<stop offset="0%" stop-color="#22D3EE"/><stop offset="55%" stop-color="#3B82F6"/><stop offset="100%" stop-color="#A855F7"/>'
+        '</linearGradient></defs>'
+        '<path d="M50 6L88 22V50C88 73 71 89 50 96C29 89 12 73 12 50V22L50 6Z" fill="#071324" stroke="url(#tvGrad)" stroke-width="5"/>'
+        '<path d="M31 32H69L64 41H54.5V73L50 78L45.5 73V41H36L31 32Z" fill="url(#tvGrad)"/>'
+        '</svg>'
+    )
 
 def inject_silicon_valley_theme():
-    """Injects responsive Silicon Valley cybersecurity SaaS CSS."""
     css = "\n".join([
         "<style>",
-        ":root { --bg-primary: #030712; --bg-card: rgba(15, 23, 42, 0.78); --accent-cyan: #06B6D4; --accent-purple: #8B5CF6; --text-main: #F8FAFC; --text-muted: #94A3B8; }",
-        "html, body, [class*='css'] { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background-color: #030712; color: #F8FAFC; }",
-        ".stApp { background: radial-gradient(circle at 15% 10%, rgba(6, 182, 212, 0.12), transparent 35%), radial-gradient(circle at 85% 15%, rgba(139, 92, 246, 0.12), transparent 35%), #030712; }",
-        ".hero-container { padding: 1.5rem 1.75rem; border-radius: 16px; background: linear-gradient(135deg, rgba(15, 23, 42, 0.9), rgba(30, 41, 59, 0.7)); border: 1px solid rgba(6, 182, 212, 0.28); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45); margin-bottom: 1.25rem; }",
-        ".hero-title { font-size: clamp(1.55rem, 4vw, 2.4rem); font-weight: 800; letter-spacing: -0.03em; background: linear-gradient(90deg, #F8FAFC 0%, #22D3EE 55%, #A78BFA 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin: 0; line-height: 1.2; }",
-        ".hero-subtitle { color: #CBD5E1; font-size: clamp(0.88rem, 2.2vw, 1.05rem); margin-top: 0.45rem; line-height: 1.5; }",
-        ".badge-pill { display: inline-block; padding: 0.28rem 0.75rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; background: rgba(6, 182, 212, 0.14); color: #22D3EE; border: 1px solid rgba(6, 182, 212, 0.35); margin-right: 0.4rem; margin-bottom: 0.4rem; }",
-        ".glass-card { background: rgba(15, 23, 42, 0.78); border: 1px solid rgba(148, 163, 184, 0.16); border-radius: 14px; padding: 1.25rem; margin-bottom: 1rem; }",
-        ".step-number { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: linear-gradient(135deg, #06B6D4, #8B5CF6); color: #fff; font-weight: 700; font-size: 0.85rem; margin-bottom: 0.5rem; }",
-        "@media (max-width: 768px) {",
-        "  .block-container { padding-left: 0.85rem !important; padding-right: 0.85rem !important; padding-top: 1.5rem !important; padding-bottom: 4.5rem !important; }",
-        "  .hero-container { padding: 1.15rem 1rem; }",
-        "  .stTabs [data-baseweb='tab-list'] { gap: 0.25rem; overflow-x: auto; flex-wrap: nowrap; padding-bottom: 4px; }",
-        "  .stTabs [data-baseweb='tab'] { font-size: 0.8rem !important; padding: 0.4rem 0.65rem !important; white-space: nowrap; }",
-        "  [data-testid='column'] { width: 100% !important; flex: 1 1 100% !important; min-width: 100% !important; margin-bottom: 0.75rem; }",
-        "}",
+        "@import url('https://googleapis.com');",
+        "#MainMenu, footer, header[data-testid='stHeader'] { visibility: hidden !important; height: 0 !important; }",
+        ".viewerBadge_container__1QSob, .styles_viewerBadge__CvC9N { display: none !important; }",
+        "html, body, [class*='css'] { font-family: 'Inter', sans-serif; background-color: #020611; color: #F8FAFC; }",
+        ".stApp { background: radial-gradient(circle at 78% 18%, rgba(34, 211, 238, 0.16), transparent 42%), radial-gradient(circle at 18% 12%, rgba(168, 85, 247, 0.15), transparent 40%), #020611; }",
+        ".block-container { padding-top: 1.25rem !important; padding-bottom: 3rem !important; max-width: 1180px !important; }",
+        ".tv-nav { display:flex; justify-content:space-between; align-items:center; padding:0.75rem 1.2rem; background:rgba(8,18,34,0.88); border:1px solid rgba(34,211,238,0.24); border-radius:14px; margin-bottom:1.25rem; flex-wrap:wrap; gap:0.5rem; }",
+        ".tv-pill { display:inline-block; padding:0.28rem 0.85rem; border-radius:999px; font-size:0.76rem; font-weight:600; color:#67E8F9; background:rgba(6,182,212,0.12); border:1px solid rgba(34,211,238,0.35); margin-bottom:0.65rem; }",
+        ".tv-h1 { font-size:clamp(1.9rem, 4.4vw, 3.1rem); font-weight:800; line-height:1.1; margin:0; letter-spacing:-0.03em; color:#FFFFFF; }",
+        ".tv-h1 span { background:linear-gradient(90deg, #22D3EE 0%, #60A5FA 50%, #A855F7 100%); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }",
+        ".tv-sub { font-size:clamp(1.1rem, 2.4vw, 1.65rem); font-weight:700; color:#E2E8F0; margin:0.25rem 0 0.75rem 0; }",
+        ".tv-desc { color:#94A3B8; font-size:0.95rem; line-height:1.6; max-width:540px; }",
+        ".tv-feat-card { background:rgba(10,20,38,0.86); border:1px solid rgba(56,189,248,0.22); border-radius:14px; padding:1rem; height:100%; }",
+        ".tv-scan-box { background:rgba(8,18,34,0.9); border:1px solid rgba(34,211,238,0.3); border-radius:16px; padding:1.25rem; margin:1.25rem 0; box-shadow:0 0 25px rgba(6,182,212,0.12); }",
+        ".tv-price-card { background:rgba(9,19,36,0.9); border:1px solid rgba(56,189,248,0.22); border-radius:16px; padding:1.35rem; height:100%; }",
+        ".tv-price-pro { background:linear-gradient(180deg, rgba(14,34,62,0.96), rgba(10,20,38,0.96)); border:2px solid #22D3EE; box-shadow:0 0 28px rgba(34,211,238,0.24); border-radius:16px; padding:1.35rem; height:100%; }",
+        "div.stButton > button[kind='primary'] { background:linear-gradient(90deg, #22D3EE 0%, #6366F1 55%, #A855F7 100%) !important; color:#020611 !important; font-weight:700 !important; border:none !important; border-radius:999px !important; padding:0.55rem 1.4rem !important; box-shadow:0 0 18px rgba(34,211,238,0.35) !important; }",
+        "div.stButton > button[kind='secondary'] { background:rgba(15,23,42,0.88) !important; color:#E2E8F0 !important; border:1px solid rgba(148,163,184,0.32) !important; border-radius:999px !important; }",
+        ".stTabs [data-baseweb='tab-list'] { gap:0.35rem; overflow-x:auto; flex-wrap:nowrap; background:rgba(8,18,34,0.75); padding:0.35rem; border-radius:12px; border:1px solid rgba(56,189,248,0.18); }",
+        ".stTabs [data-baseweb='tab'] { font-size:0.84rem !important; font-weight:600 !important; white-space:nowrap; border-radius:8px !important; }",
+        "@media (max-width: 768px) { .block-container { padding:0.75rem 0.65rem 3.5rem 0.65rem !important; } [data-testid='column'] { width:100% !important; flex:1 1 100% !important; min-width:100% !important; margin-bottom:0.7rem; } }",
         "</style>",
     ])
     st.markdown(css, unsafe_allow_html=True)
 
-
 def render_hero_header():
-    """Renders the main brand header with custom logo or default emblem."""
-    logo_b64 = get_logo_base64()
-    if logo_b64:
-        logo_part = (
-            "<img src='data:image/png;base64," + logo_b64 + "' "
-            "style='width:52px; height:52px; border-radius:12px; border:1px solid rgba(6,182,212,0.45); "
-            "box-shadow:0 0 18px rgba(6,182,212,0.35); margin-right:14px;' />"
-        )
-    else:
-        logo_part = (
-            "<div style='width:48px; height:48px; border-radius:12px; "
-            "background:linear-gradient(135deg,#06B6D4,#8B5CF6); display:flex; align-items:center; "
-            "justify-content:center; margin-right:14px; font-size:1.5rem; "
-            "box-shadow:0 0 18px rgba(6,182,212,0.35);'>🛡️</div>"
-        )
-
-    header_html = (
-        "<div class='hero-container'>"
-        "<div style='display:flex; align-items:center; flex-wrap:wrap;'>"
-        + logo_part +
-        "<div>"
-        "<span class='badge-pill'>ZERO-RETENTION ARCHITECTURE</span>"
-        "<span class='badge-pill'>NIST PQC & MOSCA READY</span>"
-        "<h1 class='hero-title'>TENVORA SHIELD</h1>"
-        "</div></div>"
-        "<p class='hero-subtitle'>Autonomous AI Attack Surface Auditing, Post-Quantum Cryptographic Bill of Materials (CBOM), "
-        "and 24/7 Continuous Defense for Startups & Global Enterprises.</p>"
+    svg_logo = get_tenvora_t_shield_svg(40)
+    nav_html = (
+        "<div class='tv-nav'>"
+        f"<div style='display:flex; align-items:center; gap:10px;'>{svg_logo}"
+        "<div><div style='font-weight:800; font-size:1.1rem; letter-spacing:0.06em; color:#fff;'>TENVORA</div>"
+        "<div style='font-size:0.65rem; letter-spacing:0.25em; color:#38BDF8;'>SHIELD</div></div></div>"
+        "<div style='display:flex; align-items:center; gap:8px;'><span style='width:8px; height:8px; border-radius:50%; background:#10B981; display:inline-block;'></span>"
+        "<span style='color:#34D399; font-size:0.78rem; font-weight:600;'>All Systems Operational</span></div>"
         "</div>"
     )
-    st.markdown(header_html, unsafe_allow_html=True)
-
+    st.markdown(nav_html, unsafe_allow_html=True)
 
 def render_trust_and_info_sections():
-    """Renders How It Works, Security Methodology, FAQ, and About/Contact sections."""
     st.markdown("---")
-    st.subheader("How TENVORA SHIELD Works")
-    c1, c2, c3 = st.columns(3)
-    with c1:
-        st.info("**1. Non-Intrusive Surface Scan**\n\nEnter any public domain or load our instant sample report. Our SSRF-hardened engine inspects public HTTP headers, TLS ciphers, and X.509 certificates without touching private servers.")
-    with c2:
-        st.info("**2. Quantum Risk & Threat Modeling**\n\nOur CBOM engine applies Mosca's Theorem (X + Y > Z) to measure quantum decryption timelines and forecasts 90-day attack surface exposure.")
-    with c3:
-        st.info("**3. Human-Approved Patches & PDF**\n\nDownload a board-ready Executive PDF compiled in RAM and copy verified configuration fixes for Nginx, Apache, Cloudflare, AWS, or Vercel with full manual approval.")
+    st.subheader("Trust, Privacy Policy & Technical Architecture")
+    t1, t2 = st.columns(2)
+    with t1:
+        st.info("**Zero-Retention Privacy Guarantee**\n\n- Scans execute strictly in volatile memory (RAM).\n- Zero customer source code or logs stored on disk.\n- SSRF firewall blocks all private/internal IP ranges.")
+    with t2:
+        st.success("**Post-Quantum & Cryptographic Standards**\n\n- Live X.509 & TLS 1.2/1.3 CBOM inspection.\n- Mosca's Theorem (X + Y > Z) quantum timeline.\n- NIST FIPS 203/204 (ML-KEM / ML-DSA) guidance.")
 
-    st.subheader("Security Methodology & Zero-Retention Guarantee")
-    st.markdown(
-        "- **Strict Non-Intrusive Auditing:** Passive, read-only TLS handshakes and HTTP header checks only. No brute-force or payload injection is ever executed.\n"
-        "- **SSRF Firewall Protection:** Internal IPs (`127.0.0.1`, `10.x.x.x`, `192.168.x.x`, cloud metadata endpoints) are blocked at the DNS resolution layer.\n"
-        "- **Zero-Retention Memory Processing:** Scan findings and Executive PDF reports are generated in volatile RAM and discarded when your session ends.\n"
-        "- **Human-in-the-Loop Repairs:** Every configuration patch requires explicit engineer review and manual deployment."
-    )
-
-    st.subheader("Frequently Asked Questions (FAQ)")
-    with st.expander("Does TENVORA SHIELD store my scan data or source code?"):
-        st.write("No. All vulnerability scans and Executive PDF reports run in volatile memory (RAM) with zero disk retention. Only users who explicitly subscribe to 24/7 Continuous Monitoring have their domain and email stored inside our AES-256 encrypted vault.")
-    with st.expander("Will running a scan slow down or harm my website?"):
-        st.write("Never. TENVORA SHIELD sends lightweight, read-only HTTP HEAD/GET and TLS handshake requests identical to a standard web browser visit.")
-    with st.expander("What is Post-Quantum Readiness (CBOM & Mosca's Theorem)?"):
-        st.write("Attackers can harvest encrypted traffic today and decrypt it once quantum computers mature ('Harvest Now, Decrypt Later'). Our CBOM engine checks whether your TLS certificates and key exchange algorithms meet NIST post-quantum standards.")
-    with st.expander("How can I recover or cancel my 24/7 monitoring subscription?"):
-        st.write("Because we do not store plaintext passwords, subscriber recovery and unsubscription are handled via verified email token requests to our support desk.")
-
-    st.subheader("About TENVORA & Support")
-    st.success(
-        "**TENVORA SHIELD** is an independent AI & Post-Quantum Cybersecurity research and SaaS initiative "
-        "built to make enterprise-grade cryptographic auditing accessible to startups, software houses, and global export businesses.\n\n"
-        "- **Security & Support Desk:** t7259444@gmail.com\n"
-        "- **HQ:** Sialkot, Pakistan\n"
-        "- **Scope:** Authorized public-surface auditing only."
-    )
-
+    with st.expander("Terms of Authorized Use & Legal Disclaimer"):
+        st.write("Only scan public domains you own or have explicit authorization to audit. TENVORA SHIELD performs non-intrusive passive posture checks and provides human-approved advisory patches.")
+    with st.expander("How Human-in-the-Loop Repairs Work"):
+        st.write("TENVORA never modifies your production servers automatically. Every generated Nginx, Apache, Cloudflare, or Vercel configuration patch requires explicit engineer review.")
 
 def render_legal_disclaimer():
-    """Renders footer legal notice."""
-    st.caption(
-        "Legal & Ethical Notice: Only scan domains you own or have explicit authorization to audit. "
-        "TENVORA SHIELD performs non-intrusive public posture analysis and provides advisory configuration patches."
+    svg_small = get_tenvora_t_shield_svg(28)
+    footer_html = (
+        "<div style='margin-top:2.5rem; padding:1.25rem; border-top:1px solid rgba(56,189,248,0.2); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;'>"
+        f"<div style='display:flex; align-items:center; gap:10px;'>{svg_small}"
+        "<div><strong style='color:#fff;'>TENVORA SHIELD</strong><div style='color:#64748B; font-size:0.78rem;'>Build a more secure tomorrow. • Support: t7259444@gmail.com • Sialkot, PK</div></div></div>"
+        "<div style='color:#64748B; font-size:0.78rem;'>Privacy First • Zero-Retention • © 2026 TENVORA SHIELD</div>"
+        "</div>"
     )
+    st.markdown(footer_html, unsafe_allow_html=True)

@@ -1,62 +1,63 @@
 import streamlit as st
+from src.pdf_generator import TenvoraPDFGenerator
 from src.vault_db import TenvoraEncryptedVault, VaultSecurityError
 from src.ui_theme import render_trust_and_info_sections
 
-def render_history_view():
-    st.subheader("Session Scan History (Zero-Retention RAM)")
-    st.caption("For your privacy, scan history stays only in active browser RAM and is wiped when you close the tab.")
-    history = st.session_state.get("scan_history", list())
-    if not history:
-        st.info("No scans run in this session yet. Go to the first tab and click Load Live Sample Report or Run Live Audit.")
-    else:
-        for i, entry in enumerate(history):
-            c1, c2, c3, c4 = st.columns((2.5, 1.2, 2.5, 1.3))
-            c1.markdown(f"**{entry['domain']}**")
-            c2.markdown(f"Score: **{entry['risk_score']}/100**")
-            c3.markdown(f"Findings: {entry['findings_count']} | {entry['timestamp']}")
-            if c4.button("Open Report", key=f"open_hist_{i}"):
-                st.session_state["active_audit"] = entry["bundle"]
-                st.success(f"Loaded {entry['domain']}! Switch to the first tab to view.")
-
-def render_pricing_view():
-    st.subheader("24/7 Continuous Shield & Transparent Plans")
-    billing = st.radio(
-        "Select Billing Cycle:",
-        ("Monthly Billing", "Yearly Billing (Save 20%)"),
-        horizontal=True,
-    )
-    is_yearly = "Yearly" in billing
-    pro_price = "$279 / yr ($23/mo)" if is_yearly else "$29 / mo"
-    ent_price = "$949 / yr ($79/mo)" if is_yearly else "$99 / mo"
-
-    p1, p2, p3 = st.columns(3)
-    with p1:
-        st.info("**Starter Audit — $0 / Free**\n\n- Unlimited On-Demand Scans\n- Live Post-Quantum CBOM\n- Instant Executive PDF\n- Zero Data Retention")
-    with p2:
-        st.success(f"**Continuous Shield Pro — {pro_price}**\n\n- Automated Weekly Audits\n- Direct Executive PDF Emails\n- AES-256 Encrypted Vault\n- PQC Migration Roadmap")
-    with p3:
-        st.warning(f"**Enterprise & Exporters — {ent_price}**\n\n- Up to 10 Domains & Subdomains\n- Board Compliance Reports\n- Dedicated Security Desk\n- Priority SLA Support")
+def render_audit_results(bundle: dict):
+    scan_data = bundle.get("scan_data", {})
+    ai_data = bundle.get("ai_data", {})
+    weakness = scan_data.get("weakness_finder", {})
+    quantum = scan_data.get("quantum_readiness_audit", {})
+    forecast = ai_data.get("ai_threat_forecast", {})
+    repairs = ai_data.get("verified_repairs", list())
 
     st.markdown("---")
-    st.subheader("Activate 24/7 Continuous Monitoring")
-    with st.form("continuous_shield_form"):
-        sub_domain = st.text_input("Domain to Monitor (e.g., yourcompany.com)")
-        sub_email = st.text_input("Executive Alert Email")
-        sub_plan = st.selectbox("Selected Plan", (f"Pro ({pro_price})", f"Enterprise ({ent_price})"))
-        sub_consent = st.checkbox("I authorize TENVORA SHIELD to monitor this domain and encrypt my contact record in the AES-256 vault.")
-        submitted = st.form_submit_button("Activate Continuous Shield", type="primary")
-        if submitted:
-            if not sub_domain.strip() or "@" not in sub_email or not sub_consent:
-                st.error("Please enter a valid domain, email address, and confirm authorization.")
-            else:
-                try:
-                    vault = TenvoraEncryptedVault()
-                    vault.register_client_24_7(sub_domain.strip(), sub_email.strip())
-                    st.success(f"24/7 Continuous Shield ({sub_plan}) activated for {sub_domain.strip()}! Encrypted with AES-256.")
-                except VaultSecurityError as v_err:
-                    st.error(f"Vault Security Error: {v_err}")
-                except Exception as exc:
-                    st.error(f"Subscription error: {exc}")
+    if bundle.get("is_demo"):
+        st.info("Sample Security Report Mode: Viewing pre-audited enterprise baseline (demo-enterprise.io).")
 
-def render_about_view():
-    render_trust_and_info_sections()
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric("Target Website", scan_data.get("target", "N/A"))
+    m2.metric("Security Posture Score", f"{weakness.get('security_score', 0)} / 100")
+    m3.metric("TLS Protocol", quantum.get("tls_version", "N/A"))
+    m4.metric("AI Risk Level", forecast.get("overall_risk_level", "N/A"))
+
+    vulns = weakness.get("vulnerabilities", list())
+    sev_counts = {"Critical": 0, "High": 0, "Medium": 0, "Low": 0}
+    for v in vulns:
+        sev = str(v.get("severity", "Low")).capitalize()
+        if sev in sev_counts:
+            sev_counts[sev] = sev_counts[sev] + 1
+
+    st.subheader("1. Severity Breakdown & Detected Vulnerabilities")
+    s1, s2, s3, s4 = st.columns(4)
+    s1.metric("Critical", sev_counts["Critical"])
+    s2.metric("High", sev_counts["High"])
+    s3.metric("Medium", sev_counts["Medium"])
+    s4.metric("Low", sev_counts["Low"])
+
+    for idx, v in enumerate(vulns):
+        sev = str(v.get("severity", "Low"))
+        issue = v.get("issue", "Security Finding")
+        rem = v.get("remediation", "Apply hardened server header policy.")
+        with st.expander(f"({sev.upper()}) {issue}", expanded=(idx == 0)):
+            st.markdown(f"**Recommended Action:** {rem}")
+            if st.button("Report False Positive", key=f"fp_{scan_data.get('target')}_{idx}"):
+                st.session_state.setdefault("false_positives", list()).append(f"{scan_data.get('target')}: {issue}")
+                st.toast("Flagged as false positive. Thank you!")
+
+    st.subheader("2. Quantum Readiness & CBOM Audit")
+    st.markdown(f"- **Cipher Suite:** {quantum.get('cipher_suite', 'N/A')} ({quantum.get('key_bits', 0)}-bit)\n- **Quantum Status:** **{quantum.get('quantum_status', 'N/A')}**\n- **Remediation:** {quantum.get('quantum_remediation', 'N/A')}")
+
+    st.subheader("3. AI Threat Forecaster (Next 30–90 Days)")
+    for p in forecast.get("predicted_attacks", list()):
+        st.markdown(f"- **{p.get('attack_type')}** ({p.get('likelihood_percentage')}% — {p.get('timeline')}): {p.get('impact_summary')}")
+
+    st.subheader("4. Verified Repair Engine (Human-Approved Patches)")
+    if st.checkbox("I approve generating verified server configuration patches", value=True):
+        for r in repairs:
+            st.markdown(f"**Fix for: {r.get('vulnerability')}** — {r.get('explanation', '')}")
+            st.code(r.get("server_config_code", ""), language="nginx")
+
+    st.subheader("5. Download Executive PDF Report")
+    pdf_bytes = TenvoraPDFGenerator().generate_report_bytes(scan_data, ai_data)
+    st.download_button("📄 Download Board-Ready Executive PDF Report (Zero-Retention)", data=pdf_bytes, file_name=f"TENVORA_SHIELD_{scan_data.get('target', 'audit')}.pdf", mime="application/pdf", type="primary")
