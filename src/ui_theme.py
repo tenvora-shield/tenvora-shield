@@ -28,8 +28,9 @@ def inject_silicon_valley_theme():
         ".viewerBadge_container__1QSob, .styles_viewerBadge__CvC9N { display: none !important; }",
         "html, body, [class*='css'] { font-family: 'Inter', sans-serif; background-color: #020612; color: #F8FAFC; }",
         ".stApp { background: radial-gradient(circle at 76% 20%, rgba(34, 211, 238, 0.20), transparent 40%), radial-gradient(circle at 18% 12%, rgba(168, 85, 247, 0.16), transparent 38%), radial-gradient(circle at 50% 85%, rgba(59, 130, 246, 0.14), transparent 45%), #020612; }",
-        ".block-container { padding-top: 1rem !important; padding-bottom: 2.5rem !important; max-width: 1180px !important; }",
-        ".tv-nav { display:flex; justify-content:space-between; align-items:center; padding:0.7rem 1.25rem; background:rgba(7,16,32,0.88); border:1px solid rgba(34,211,238,0.25); border-radius:16px; margin-bottom:1.25rem; box-shadow:0 4px 24px rgba(0,0,0,0.4); }",
+        ".block-container { padding-top: 1rem !important; padding-bottom: 4.5rem !important; max-width: 1180px !important; }",
+        ".tv-nav { display:flex; justify-content:space-between; align-items:center; padding:0.7rem 1.1rem; background:rgba(7,16,32,0.88); border:1px solid rgba(34,211,238,0.25); border-radius:16px; margin-bottom:1.1rem; box-shadow:0 4px 24px rgba(0,0,0,0.4); gap:0.5rem; }",
+        ".tv-nav-links { color:#94A3B8; font-size:0.84rem; font-weight:500; white-space:nowrap; }",
         ".tv-pill { display:inline-block; padding:0.28rem 0.9rem; border-radius:999px; font-size:0.76rem; font-weight:600; color:#67E8F9; background:rgba(6,182,212,0.12); border:1px solid rgba(34,211,238,0.38); margin-bottom:0.65rem; }",
         ".tv-h1 { font-size:clamp(2rem, 4.5vw, 3.2rem); font-weight:800; line-height:1.08; margin:0; letter-spacing:-0.03em; color:#FFFFFF; }",
         ".tv-h1 span { background:linear-gradient(90deg, #22D3EE 0%, #60A5FA 52%, #A855F7 100%); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }",
@@ -39,21 +40,21 @@ def inject_silicon_valley_theme():
         ".tv-scan-box { background:rgba(7,17,34,0.92); border:1.5px solid rgba(34,211,238,0.42); border-radius:18px; padding:1.3rem; margin:1.35rem 0; box-shadow:0 0 32px rgba(34,211,238,0.16); }",
         "div.stButton > button[kind='primary'] { background:linear-gradient(90deg, #22D3EE 0%, #6366F1 55%, #A855F7 100%) !important; color:#020612 !important; font-weight:700 !important; border:none !important; border-radius:999px !important; padding:0.55rem 1.4rem !important; box-shadow:0 0 22px rgba(34,211,238,0.4) !important; }",
         "div.stButton > button[kind='secondary'] { background:rgba(12,24,46,0.9) !important; color:#E2E8F0 !important; border:1px solid rgba(56,189,248,0.32) !important; border-radius:999px !important; }",
-        "@media (max-width: 768px) { .block-container { padding:0.75rem 0.65rem 3rem 0.65rem !important; } [data-testid='column'] { width:100% !important; flex:1 1 100% !important; min-width:100% !important; margin-bottom:0.7rem; } }",
+        "@media (max-width: 768px) { .block-container { padding:0.75rem 0.65rem 5rem 0.65rem !important; } .tv-nav-links { display:none !important; } [data-testid='column'] { width:100% !important; flex:1 1 100% !important; min-width:100% !important; margin-bottom:0.7rem; } }",
         "</style>",
     ])
     st.markdown(css, unsafe_allow_html=True)
 
 def render_hero_header():
-    svg_logo = get_tenvora_t_shield_svg(40, with_globe=False)
+    svg_logo = get_tenvora_t_shield_svg(38, with_globe=False)
     nav_html = (
         "<div class='tv-nav'>"
-        f"<div style='display:flex; align-items:center; gap:10px;'>{svg_logo}"
-        "<div><div style='font-weight:800; font-size:1.1rem; letter-spacing:0.06em; color:#fff;'>TENVORA</div>"
-        "<div style='font-size:0.65rem; letter-spacing:0.25em; color:#22D3EE;'>SHIELD</div></div></div>"
-        "<div style='color:#94A3B8; font-size:0.84rem; font-weight:500;'>Home &nbsp;•&nbsp; Scanner &nbsp;•&nbsp; Post-Quantum &nbsp;•&nbsp; Pricing &nbsp;•&nbsp; Security</div>"
-        "<div style='display:flex; align-items:center; gap:8px;'><span style='width:8px; height:8px; border-radius:50%; background:#10B981; display:inline-block;'></span>"
-        "<span style='color:#34D399; font-size:0.78rem; font-weight:600;'>All Systems Operational</span></div>"
+        f"<div style='display:flex; align-items:center; gap:9px;'>{svg_logo}"
+        "<div><div style='font-weight:800; font-size:1.05rem; letter-spacing:0.06em; color:#fff; line-height:1.1;'>TENVORA</div>"
+        "<div style='font-size:0.62rem; letter-spacing:0.24em; color:#22D3EE;'>SHIELD</div></div></div>"
+        "<div class='tv-nav-links'>Home &nbsp;•&nbsp; Scanner &nbsp;•&nbsp; Post-Quantum &nbsp;•&nbsp; Pricing &nbsp;•&nbsp; Security</div>"
+        "<div style='display:flex; align-items:center; gap:6px; white-space:nowrap;'><span style='width:8px; height:8px; border-radius:50%; background:#10B981; display:inline-block;'></span>"
+        "<span style='color:#34D399; font-size:0.74rem; font-weight:600;'>Operational</span></div>"
         "</div>"
     )
     st.markdown(nav_html, unsafe_allow_html=True)
