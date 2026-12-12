@@ -4,7 +4,7 @@ import streamlit as st
 from src.scanner import TenvoraScanner, SecurityScannerError
 from src.repair_engine import TenvoraRepairAndForecastEngine
 from src.ui_theme import get_tenvora_t_shield_svg, render_trust_and_info_sections
-from src.trust_pages import render_audit_results, render_history_view, render_pricing_view
+from src.trust_pages import render_audit_results, render_history_view, render_pricing_view, render_reviews_view
 
 def _get_sample_audit_bundle() -> dict:
     scan_time = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
@@ -136,4 +136,6 @@ def render_dashboard():
     render_history_view()
     st.markdown("---")
     render_pricing_view()
+    st.markdown("---")
+    render_reviews_view()
     render_trust_and_info_sections()
