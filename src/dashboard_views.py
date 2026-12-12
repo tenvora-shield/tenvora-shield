@@ -4,7 +4,7 @@ import streamlit as st
 from src.scanner import TenvoraScanner, SecurityScannerError
 from src.repair_engine import TenvoraRepairAndForecastEngine
 from src.ui_theme import get_tenvora_t_shield_svg, render_trust_and_info_sections
-from src.trust_pages import render_audit_results, render_pricing_view
+from src.trust_pages import render_audit_results, render_history_view, render_pricing_view
 
 def _get_sample_audit_bundle() -> dict:
     scan_time = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
@@ -35,6 +35,19 @@ def _check_rate_limit(cooldown_seconds: int = 8) -> bool:
         return False
     st.session_state["last_scan_ts"] = now
     return True
+
+def _record_session_history(bundle: dict):
+    history = st.session_state.setdefault("scan_history", list())
+    scan_data = bundle.get("scan_data", {})
+    weakness = scan_data.get("weakness_finder", {})
+    history.insert(0, {
+        "domain": scan_data.get("target", "unknown"),
+        "risk_score": weakness.get("security_score", 0),
+        "timestamp": scan_data.get("scan_timestamp", datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")),
+        "findings_count": len(weakness.get("vulnerabilities", list())),
+        "bundle": bundle,
+    })
+    st.session_state["scan_history"] = history[:5]
 
 def _render_holographic_hero():
     c1, c2 = st.columns((1.35, 1))
@@ -74,6 +87,20 @@ def _render_holographic_hero():
     for col, title, desc in features:
         col.markdown(f"<div class='tv-feat-card'><div style='font-weight:700; color:#F8FAFC; font-size:0.86rem;'>{title}</div><div style='color:#94A3B8; font-size:0.76rem; margin-top:0.25rem;'>{desc}</div></div>", unsafe_allow_html=True)
 
+def _execute_live_scan(target: str):
+    with st.spinner("Running SSRF-safe attack surface & Post-Quantum CBOM audit..."):
+        try:
+            scan_data = TenvoraScanner().run_full_scan(target)
+            scan_data["scan_timestamp"] = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+            ai_data = TenvoraRepairAndForecastEngine().generate_verified_repairs_and_forecast(scan_data)
+            bundle = {"scan_data": scan_data, "ai_data": ai_data, "is_demo": False}
+            st.session_state["active_audit"] = bundle
+            _record_session_history(bundle)
+        except SecurityScannerError as sec_err:
+            st.error(f"Security Firewall Blocked Scan: {sec_err}")
+        except Exception as exc:
+            st.error(f"Audit Error: {exc}")
+
 def render_dashboard():
     _render_holographic_hero()
     st.markdown("---")
@@ -94,24 +121,19 @@ def render_dashboard():
         )
 
     if run_demo:
-        st.session_state["active_audit"] = _get_sample_audit_bundle()
+        demo_bundle = _get_sample_audit_bundle()
+        st.session_state["active_audit"] = demo_bundle
+        _record_session_history(demo_bundle)
         st.success("Loaded interactive Sample Security Report for demo-enterprise.io")
 
     if run_live and target_input.strip() and _check_rate_limit():
-        with st.spinner("Running SSRF-safe attack surface & Post-Quantum CBOM audit..."):
-            try:
-                scan_data = TenvoraScanner().run_full_scan(target_input.strip())
-                scan_data["scan_timestamp"] = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-                ai_data = TenvoraRepairAndForecastEngine().generate_verified_repairs_and_forecast(scan_data)
-                st.session_state["active_audit"] = {"scan_data": scan_data, "ai_data": ai_data, "is_demo": False}
-            except SecurityScannerError as sec_err:
-                st.error(f"Security Firewall Blocked Scan: {sec_err}")
-            except Exception as exc:
-                st.error(f"Audit Error: {exc}")
+        _execute_live_scan(target_input.strip())
 
     if st.session_state.get("active_audit"):
         render_audit_results(st.session_state["active_audit"])
 
+    st.markdown("---")
+    render_history_view()
     st.markdown("---")
     render_pricing_view()
     render_trust_and_info_sections()
