@@ -103,7 +103,7 @@ def render_pricing_view():
                 st.error("Please enter a valid domain, email address, and confirm authorization.")
             else:
                 try:
-                    TenvoraEncryptedVault().register_client_24_7(sub_domain.strip(), sub_email.strip(), sub_server)
+                    TenvoraEncryptedVault().register_client_24_7(sub_email.strip(), sub_domain.strip(), sub_server)
                     st.success(f"7-Day Free Trial activated for {sub_domain.strip()} ({sub_server}) under {sub_plan}! Encrypted with AES-256.")
                 except VaultSecurityError as v_err:
                     st.error(f"Vault Security Error: {v_err}")
