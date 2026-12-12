@@ -6,7 +6,7 @@ from src.pdf_generator import TenvoraPDFGenerator
 from src.vault_db import TenvoraEncryptedVault, VaultSecurityError
 from src.ui_theme import render_trust_and_info_sections
 
-def _send_review_alert(name: str, role: str, rating: int, comment: str):
+def _send_admin_alert(subject: str, body: str):
     smtp_login = os.getenv("SMTP_LOGIN")
     smtp_password = os.getenv("SMTP_PASSWORD")
     sender = os.getenv("SENDER_EMAIL")
@@ -14,10 +14,10 @@ def _send_review_alert(name: str, role: str, rating: int, comment: str):
         return
     try:
         msg = EmailMessage()
-        msg["Subject"] = f"New TENVORA SHIELD Review ({rating}/5) from {name}"
+        msg["Subject"] = subject
         msg["From"] = f"TENVORA SHIELD <{sender}>"
         msg["To"] = "t7259444@gmail.com"
-        msg.set_content(f"Reviewer: {name} ({role})\nRating: {rating}/5\nFeedback: {comment}")
+        msg.set_content(body)
         with smtplib.SMTP("https://brevo.com", 587) as smtp:
             smtp.starttls()
             smtp.login(smtp_login, smtp_password)
@@ -50,7 +50,7 @@ def render_reviews_view():
                 else:
                     new_rev = {"name": r_name.strip(), "role": r_role.strip() or "Verified User", "rating": r_rating, "comment": r_comment.strip()}
                     st.session_state["user_reviews"].insert(0, new_rev)
-                    _send_review_alert(new_rev["name"], new_rev["role"], r_rating, new_rev["comment"])
+                    _send_admin_alert(f"New Review ({r_rating}/5) from {new_rev['name']}", f"Role: {new_rev['role']}\nComment: {new_rev['comment']}")
                     st.success("Thank you for your valuable feedback! Your review has been recorded.")
 
 def render_audit_results(bundle: dict):
@@ -136,10 +136,10 @@ def render_pricing_view():
 
     p1, p2, p3 = st.columns(3)
     p1.info("**Free Plan — $0 / Rs. 0**\n\n- Unlimited On-Demand Scans\n- Live Post-Quantum CBOM Check\n- Instant Executive PDF Report\n- Zero Data Retention")
-    p2.success(f"**Pro Plan — {pro_price}**\n\n- **Includes 7-Day Free Trial (1 Week Free)**\n- Automated Weekly Audits\n- Direct Executive PDF Emails\n- AES-256 Encrypted Vault")
+    p2.success(f"**Pro Plan — {pro_price}**\n\n- **Includes 7-Day Free Trial (1 Week Free)**\n- Daily Safe Status + Weekly PDF\n- AES-256 Encrypted Vault\n- Priority PQC Guidance")
     p3.warning(f"**Enterprise & Exporters — {ent_price}**\n\n- **Includes 7-Day Free Trial (1 Week Free)**\n- **Up to 10 Domains & Subdomains**\n- Board Compliance Reports\n- Dedicated Security Desk & SLA")
 
-    st.caption("Local Payment Options (Pakistan): Bank Transfer (Meezan / HBL), JazzCash, or EasyPaisa supported after your 7-day free trial.")
+    st.caption("No credit card required to start your 7-Day Free Trial. After your trial, pay securely via International Card Checkout or Local Bank / JazzCash.")
     st.markdown("---")
     st.subheader("Start Your 7-Day Free Trial — 24/7 Continuous Shield")
     with st.form("continuous_shield_form"):
@@ -154,7 +154,8 @@ def render_pricing_view():
             else:
                 try:
                     TenvoraEncryptedVault().register_client_24_7(sub_email.strip(), sub_domain.strip(), sub_server)
-                    st.success(f"7-Day Free Trial activated for {sub_domain.strip()} ({sub_server}) under {sub_plan}! Encrypted with AES-256.")
+                    _send_admin_alert(f"New 7-Day Trial: {sub_domain.strip()}", f"Email: {sub_email}\nPlan: {sub_plan}")
+                    st.success(f"7-Day Free Trial activated for {sub_domain.strip()}! Our team will send your onboarding confirmation to {sub_email.strip()}.")
                 except VaultSecurityError as v_err:
                     st.error(f"Vault Security Error: {v_err}")
                 except Exception as exc:
