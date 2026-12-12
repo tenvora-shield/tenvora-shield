@@ -26,34 +26,32 @@ def _send_review_alert(name: str, role: str, rating: int, comment: str):
         pass
 
 def render_reviews_view():
-    st.subheader("Client Reviews & Security Feedback")
-    default_reviews = list((
-        {"name": "Tariq Mahmood", "role": "IT Director, Sialkot Export Group", "rating": 5, "comment": "Scanned our export portal in 2 seconds and gave our developer exact Nginx security patches."},
-        {"name": "Sarah Jenkins", "role": "Founder, CloudScale UK", "rating": 5, "comment": "The Post-Quantum CBOM audit and zero-retention PDF report saved us hours of manual compliance work."},
-    ))
+    st.subheader("Client Feedback & Verified Experiences")
     session_reviews = st.session_state.setdefault("user_reviews", list())
-    all_reviews = session_reviews + default_reviews
 
-    cols = st.columns(2)
-    for idx, rev in enumerate(all_reviews[:4]):
-        stars = "⭐" * int(rev.get("rating", 5))
-        with cols[idx % 2]:
-            st.info(f"**{rev['name']}** — *{rev['role']}*\n\n{stars}\n\n\"{rev['comment']}\"")
+    if not session_reviews:
+        st.info("We value transparency and genuine trust. Run a live security audit above and be the first to share your honest experience with TENVORA SHIELD.")
+    else:
+        cols = st.columns(2)
+        for idx, rev in enumerate(session_reviews[:4]):
+            stars = "⭐" * int(rev.get("rating", 5))
+            with cols[idx % 2]:
+                st.info(f"**{rev['name']}** — *{rev['role']}*\n\n{stars}\n\n\"{rev['comment']}\"")
 
-    with st.expander("✍️ Write a Review for TENVORA SHIELD"):
+    with st.expander("✍️ Share Your Experience (Be the First Reviewer)", expanded=True):
         with st.form("review_form"):
-            r_name = st.text_input("Your Name")
-            r_role = st.text_input("Company / Role (e.g., CEO, Developer, Exporter)")
-            r_rating = st.slider("Rating", 1, 5, 5)
-            r_comment = st.text_area("Your Experience with TENVORA SHIELD")
-            if st.form_submit_button("Submit Review", type="primary"):
+            r_name = st.text_input("Your Full Name")
+            r_role = st.text_input("Organization / Role (e.g., Founder, IT Lead, Exporter)")
+            r_rating = st.slider("Your Rating", 1, 5, 5)
+            r_comment = st.text_area("Your Honest Feedback")
+            if st.form_submit_button("Submit Verified Feedback", type="primary"):
                 if not r_name.strip() or not r_comment.strip():
-                    st.error("Please enter your name and feedback.")
+                    st.error("Please enter your name and feedback before submitting.")
                 else:
                     new_rev = {"name": r_name.strip(), "role": r_role.strip() or "Verified User", "rating": r_rating, "comment": r_comment.strip()}
                     st.session_state["user_reviews"].insert(0, new_rev)
                     _send_review_alert(new_rev["name"], new_rev["role"], r_rating, new_rev["comment"])
-                    st.success("Thank you! Your review is now live on TENVORA SHIELD.")
+                    st.success("Thank you for your valuable feedback! Your review has been recorded.")
 
 def render_audit_results(bundle: dict):
     scan_data = bundle.get("scan_data", {})
