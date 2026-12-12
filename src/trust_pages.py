@@ -86,25 +86,25 @@ def render_pricing_view():
 
     p1, p2, p3 = st.columns(3)
     p1.info("**Free Plan — $0 / Rs. 0**\n\n- Unlimited On-Demand Scans\n- Live Post-Quantum CBOM Check\n- Instant Executive PDF Report\n- Zero Data Retention")
-    p2.success(f"**Pro Plan — {pro_price}**\n\n- Automated Weekly Audits\n- Direct Executive PDF Emails\n- AES-256 Encrypted Vault\n- Priority PQC Guidance")
-    p3.warning(f"**Enterprise & Exporters — {ent_price}**\n\n- **Up to 10 Domains & Subdomains**\n- Board Compliance Reports\n- Dedicated Security Desk\n- Priority SLA Support")
+    p2.success(f"**Pro Plan — {pro_price}**\n\n- **Includes 7-Day Free Trial (1 Week Free)**\n- Automated Weekly Audits\n- Direct Executive PDF Emails\n- AES-256 Encrypted Vault")
+    p3.warning(f"**Enterprise & Exporters — {ent_price}**\n\n- **Includes 7-Day Free Trial (1 Week Free)**\n- **Up to 10 Domains & Subdomains**\n- Board Compliance Reports\n- Dedicated Security Desk & SLA")
 
-    st.caption("Local Payment Options (Pakistan): Bank Transfer (Meezan / HBL), JazzCash, or EasyPaisa supported for local businesses & exporters.")
+    st.caption("Local Payment Options (Pakistan): Bank Transfer (Meezan / HBL), JazzCash, or EasyPaisa supported after your 7-day free trial.")
     st.markdown("---")
-    st.subheader("Activate 24/7 Continuous Shield")
+    st.subheader("Start Your 7-Day Free Trial — 24/7 Continuous Shield")
     with st.form("continuous_shield_form"):
         sub_domain = st.text_input("Domain to Monitor (e.g., yourcompany.com)")
         sub_email = st.text_input("Executive Alert Email")
         sub_server = st.selectbox("Infrastructure / Server Stack", ("Nginx", "Cloudflare", "Apache", "Vercel / AWS"))
-        sub_plan = st.selectbox("Select Plan", (f"Pro Plan — {pro_price}", f"Enterprise & Exporters (10 Domains) — {ent_price}"))
-        sub_consent = st.checkbox("I authorize TENVORA SHIELD to monitor this domain and encrypt my record in the AES-256 vault.")
-        if st.form_submit_button("Activate Continuous Shield", type="primary"):
+        sub_plan = st.selectbox("Select Plan (7-Day Free Trial Included)", (f"Pro Plan — {pro_price}", f"Enterprise & Exporters (10 Domains) — {ent_price}"))
+        sub_consent = st.checkbox("I authorize TENVORA SHIELD to monitor this domain for my 7-day free trial and encrypt my record in the AES-256 vault.")
+        if st.form_submit_button("Start 7-Day Free Trial →", type="primary"):
             if not sub_domain.strip() or "@" not in sub_email or not sub_consent:
                 st.error("Please enter a valid domain, email address, and confirm authorization.")
             else:
                 try:
                     TenvoraEncryptedVault().register_client_24_7(sub_domain.strip(), sub_email.strip(), sub_server)
-                    st.success(f"24/7 Continuous Shield ({sub_plan}) activated for {sub_domain.strip()} ({sub_server})! Encrypted with AES-256.")
+                    st.success(f"7-Day Free Trial activated for {sub_domain.strip()} ({sub_server}) under {sub_plan}! Encrypted with AES-256.")
                 except VaultSecurityError as v_err:
                     st.error(f"Vault Security Error: {v_err}")
                 except Exception as exc:
