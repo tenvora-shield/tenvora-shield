@@ -66,7 +66,7 @@ def render_history_view():
     st.subheader("Session Scan History (Zero-Retention RAM)")
     history = st.session_state.get("scan_history", list())
     if not history:
-        st.info("No scans run in this session yet. Run a scan or load the Sample Report in Tab 1.")
+        st.info("No scans run in this session yet. Run a scan or load the Sample Report above.")
     else:
         for i, entry in enumerate(history):
             c1, c2, c3, c4 = st.columns((2.5, 1.2, 2.5, 1.3))
@@ -75,7 +75,7 @@ def render_history_view():
             c3.markdown(f"Findings: {entry['findings_count']} | {entry['timestamp']}")
             if c4.button("Open Report", key=f"open_hist_{i}"):
                 st.session_state["active_audit"] = entry["bundle"]
-                st.success(f"Loaded {entry['domain']}! Switch to Tab 1 to view.")
+                st.success(f"Loaded {entry['domain']}! Scroll up to view.")
 
 def render_pricing_view():
     st.subheader("Simple, Transparent Global & Pakistan (PKR) Pricing")
@@ -95,6 +95,7 @@ def render_pricing_view():
     with st.form("continuous_shield_form"):
         sub_domain = st.text_input("Domain to Monitor (e.g., yourcompany.com)")
         sub_email = st.text_input("Executive Alert Email")
+        sub_server = st.selectbox("Infrastructure / Server Stack", ("Nginx", "Cloudflare", "Apache", "Vercel / AWS"))
         sub_plan = st.selectbox("Select Plan", (f"Pro Plan — {pro_price}", f"Enterprise & Exporters (10 Domains) — {ent_price}"))
         sub_consent = st.checkbox("I authorize TENVORA SHIELD to monitor this domain and encrypt my record in the AES-256 vault.")
         if st.form_submit_button("Activate Continuous Shield", type="primary"):
@@ -102,8 +103,8 @@ def render_pricing_view():
                 st.error("Please enter a valid domain, email address, and confirm authorization.")
             else:
                 try:
-                    TenvoraEncryptedVault().register_client_24_7(sub_domain.strip(), sub_email.strip())
-                    st.success(f"24/7 Continuous Shield ({sub_plan}) activated for {sub_domain.strip()}!")
+                    TenvoraEncryptedVault().register_client_24_7(sub_domain.strip(), sub_email.strip(), sub_server)
+                    st.success(f"24/7 Continuous Shield ({sub_plan}) activated for {sub_domain.strip()} ({sub_server})! Encrypted with AES-256.")
                 except VaultSecurityError as v_err:
                     st.error(f"Vault Security Error: {v_err}")
                 except Exception as exc:
